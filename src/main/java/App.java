@@ -19,5 +19,6 @@ public class App {
         System.out.println("Addition: " + add(20, 10));
         System.out.println("Subtraction: " + subtract(20, 10));
         System.out.println("Multiplication: " + multiply(20, 10));
+        System.out.println("Automatic CI/CD Trigger Successful");
     }
 }
