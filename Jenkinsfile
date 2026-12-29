@@ -20,15 +20,26 @@ pipeline {
             }
         }
 
-        stage('Unit Testing') {
+        stage('Unit Testing and Coverage') {
             steps {
-                sh 'mvn test'
+                sh 'mvn verify'
             }
         }
 
-        stage('Package') {
+        stage('SonarQube Analysis and Quality Gate') {
             steps {
-                sh 'mvn package -DskipTests'
+                withCredentials([
+                    string(
+                        credentialsId: 'sonar-token',
+                        variable: 'SONAR_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                        -Dsonar.qualitygate.wait=true \
+                        -Dsonar.qualitygate.timeout=300
+                    '''
+                }
             }
         }
 
