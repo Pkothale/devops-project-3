@@ -5,9 +5,11 @@ pipeline {
     options {
         skipDefaultCheckout()
         disableConcurrentBuilds()
+        timestamps()
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -45,8 +47,31 @@ pipeline {
 
         stage('Archive Artifact') {
             steps {
-                archiveArtifacts artifacts: 'target/*.jar',
-                                 fingerprint: true
+                archiveArtifacts(
+                    artifacts: 'target/*.jar',
+                    fingerprint: true
+                )
+            }
+        }
+
+        stage('Publish to Nexus') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'nexus-credentials',
+                        usernameVariable: 'NEXUS_USERNAME',
+                        passwordVariable: 'NEXUS_PASSWORD'
+                    )
+                ]) {
+                    sh '''
+                        mvn -B -s settings.xml \
+                        org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
+                        -Dfile=target/devops-project-3-1.0.0.jar \
+                        -DpomFile=pom.xml \
+                        -DrepositoryId=nexus-releases \
+                        -Durl=http://localhost:8081/repository/maven-releases/
+                    '''
+                }
             }
         }
 
@@ -59,12 +84,14 @@ pipeline {
 
     post {
         always {
-            junit testResults: 'target/surefire-reports/*.xml',
-                  allowEmptyResults: true
+            junit(
+                testResults: 'target/surefire-reports/*.xml',
+                allowEmptyResults: true
+            )
         }
 
         success {
-            echo 'Pipeline completed successfully!'
+            echo 'CI/CD Pipeline completed successfully!'
         }
 
         failure {
